@@ -22,6 +22,12 @@ enum TaskStatus {
   DONE
 }
 
+enum NotificationType {
+  TASK_STATUS_CHANGED
+  TASK_DUE_SOON
+  TASK_OVERDUE
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   username     String   @unique
@@ -34,6 +40,7 @@ model User {
   collaborations ProjectCollaborator[]
   createdTasks   Task[]                @relation("TaskCreator")
   assignedTasks  Task[]                @relation("TaskAssignee")
+  notifications Notification[]
 }
 
 model Project {
@@ -86,5 +93,26 @@ model Task {
   assigneeId Int?
   assignee   User? @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
+  notifications Notification[]
+
   @@index([projectId, status, position])
+}
+
+model Notification {
+  id          Int              @id @default(autoincrement())
+  type        NotificationType
+  message     String
+  dedupeKey   String           @unique
+  createdAt   DateTime         @default(now())
+  readAt      DateTime?
+  emailSentAt DateTime?
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  taskId Int
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([taskId])
 }

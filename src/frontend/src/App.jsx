@@ -59,37 +59,48 @@ export default function App() {
           <p role="status">Loading your account…</p>
         ) : (
           <Routes>
-            <Route path="/" element={<Home user={user} />} />
-            <Route
-              path="/register"
-              element={
-                user ? (
-                  <Navigate to="/" replace />
-                ) : (
-                  <Register key="register" onAuth={setUser} />
-                )
-              }
-            />
-            <Route
-              path="/login"
-              element={
-                user ? (
-                  <Navigate to="/" replace />
-                ) : (
-                  <Register key="login" login onAuth={setUser} />
-                )
-              }
-            />
-            <Route
-              path="/profile"
-              element={user ? <Profile user={user} /> : <Navigate to="/login" replace />}
-            />
-            <Route
-              path="/projects/:projectId"
-              element={user ? <Project /> : <Navigate to="/login" replace />}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+  <Route path="/" element={<Home user={user} />} />
+
+  <Route
+    path="/register"
+    element={
+      user ? (
+        <Navigate to="/" replace />
+      ) : (
+        <Register key="register" onAuth={setUser} />
+      )
+    }
+  />
+
+  <Route
+    path="/login"
+    element={
+      user ? (
+        <Navigate to="/" replace />
+      ) : (
+        <Register key="login" login onAuth={setUser} />
+      )
+    }
+  />
+
+  <Route
+    path="/profile"
+    element={
+      user ? (
+        <Profile key={user.id} user={user} onUpdate={setUser} />
+      ) : (
+        <Navigate to="/login" replace />
+      )
+    }
+  />
+
+  <Route
+    path="/projects/:projectId"
+    element={user ? <Project /> : <Navigate to="/login" replace />}
+  />
+
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
         )}
       </main>
     </>

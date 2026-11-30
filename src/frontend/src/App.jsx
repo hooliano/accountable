@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import Home from "./pages/Home.jsx";
 import Register from "./pages/Register.jsx";
+import { PublicProfile } from "./pages/Profile.jsx";
 import Profile from "./pages/Profile.jsx";
 import Project from "./pages/Project.jsx";
 import { api, errorMessage } from "./api.js";
@@ -82,12 +83,19 @@ export default function App() {
             />
             <Route
               path="/profile"
-              element={user ? <Profile user={user} /> : <Navigate to="/login" replace />}
+              element={
+                user ? (
+                  <Profile key={user.id} user={user} onUpdate={setUser} />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
             />
             <Route
               path="/projects/:projectId"
               element={user ? <Project /> : <Navigate to="/login" replace />}
             />
+            <Route path="/u/:username" element={<PublicProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}

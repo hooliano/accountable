@@ -1,6 +1,7 @@
 import { Router } from "express";
 import prisma from "../../lib/prisma.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { createTaskStatusNotifications } from "../notifications/notifications.service.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -354,11 +355,21 @@ router.patch("/:projectId/tasks/:taskId", async (req, res) => {
       data.position = position;
     }
 
-    return tx.task.update({
-      where: { id: taskId },
-      data,
-      include: taskInclude,
+      const updatedTask = await tx.task.update({
+    where: { id: taskId },
+    data,
+    include: taskInclude,
+  });
+
+  if (updatedTask.status !== current.status) {
+    await createTaskStatusNotifications(tx, {
+      project,
+      task: updatedTask,
+      actorId: req.user.id,
     });
+  }
+
+  return updatedTask;
   });
   res.json({ task });
 });

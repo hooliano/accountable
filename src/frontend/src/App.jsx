@@ -6,6 +6,7 @@ import Register from "./pages/Register.jsx";
 import Profile from "./pages/Profile.jsx";
 import Project from "./pages/Project.jsx";
 import { api, errorMessage } from "./api.js";
+import Notifications from "./pages/Notifications.jsx";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -88,7 +89,18 @@ export default function App() {
               path="/projects/:projectId"
               element={user ? <Project /> : <Navigate to="/login" replace />}
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route
+              path="/notifications"
+              element={
+                user ? (
+                  <Notifications key={user.id} />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
+            />
+
+<Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
       </main>

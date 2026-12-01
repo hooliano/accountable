@@ -2,6 +2,7 @@ import { Router } from "express";
 import prisma from "../../lib/prisma.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { createTaskStatusNotifications } from "../notifications/notifications.service.js";
+import { containsBlockedLanguage } from "../moderation/moderation.service.js";
 import { summarizeTasks } from "../../lib/progress.js";
 
 const router = Router();
@@ -56,6 +57,10 @@ function text(value, field, required = false) {
       400,
       `${field} must be ${required ? "1–200" : "at most 10000"} characters.`,
     );
+  }
+  
+    if (containsBlockedLanguage(value)) {
+    throw fail(400, `${field} contains language that is not allowed.`);
   }
 
   return value.trim() || null;

@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import prisma from "../../lib/prisma.js";
+import { containsBlockedLanguage } from "../moderation/moderation.service.js";
 
 const SALT_ROUNDS = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -175,6 +176,12 @@ export async function updateProfile(req, res) {
         error: "Enter a valid HTTPS image URL.",
       });
     }
+  }
+
+    if ([name, bio, location].some(containsBlockedLanguage)) {
+    return res.status(400).json({
+      error: "Remove blocked language from your display name, bio, or location.",
+    });
   }
 
   try {

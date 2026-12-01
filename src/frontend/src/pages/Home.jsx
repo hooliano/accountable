@@ -78,6 +78,9 @@ function Projects() {
           {error}
         </p>
       )}
+      {!loading && projects.length > 0 && (
+        <ProgressSummary projects={projects} />
+      )}
       <div className="project-layout">
         <div>
           {loading ? (
@@ -94,9 +97,16 @@ function Projects() {
                   {project.description && (
                     <p className="description">{project.description}</p>
                   )}
+                  <ProgressBar
+                    label={`${project.name} progress`}
+                    value={project.progress}
+                  />
                   <p className="muted">
-                    {project._count.tasks} missions · Owner:{" "}
-                    {project.owner.username}
+                    {project.completedCount} of {project.taskCount} missions
+                    done · {project.progress}%
+                    {project.overdueCount > 0 &&
+                      ` · ${project.overdueCount} overdue`}{" "}
+                    · Owner: {project.owner.username}
                   </p>
                   <small>{dueLabel(project.dueDate)}</small>
                 </Link>
@@ -134,5 +144,50 @@ function Projects() {
         </form>
       </div>
     </section>
+  );
+}
+
+function ProgressBar({ label, value }) {
+  return (
+    <div
+      className="progress"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+    >
+      <div className="progress-fill" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function ProgressSummary({ projects }) {
+  const total = projects.reduce((sum, p) => sum + p.taskCount, 0);
+  const done = projects.reduce((sum, p) => sum + p.completedCount, 0);
+  const inProgress = projects.reduce((sum, p) => sum + p.inProgressCount, 0);
+  const overdue = projects.reduce((sum, p) => sum + p.overdueCount, 0);
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  const finished = projects.filter(
+    (p) => p.taskCount > 0 && p.completedCount === p.taskCount,
+  ).length;
+
+  return (
+    <div className="panel progress-summary">
+      <div>
+        <span className="eyebrow">YOUR PROGRESS</span>
+        <h2>
+          {done} of {total} missions done · {percent}%
+        </h2>
+      </div>
+      <ProgressBar label="Overall mission progress" value={percent} />
+      <p className="muted">
+        {inProgress} in progress · {finished} of {projects.length}{" "}
+        {projects.length === 1 ? "project" : "projects"} complete
+        {overdue > 0 && (
+          <span className="overdue"> · {overdue} overdue</span>
+        )}
+      </p>
+    </div>
   );
 }

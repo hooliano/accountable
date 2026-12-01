@@ -4,6 +4,10 @@ import { api, dueLabel, errorMessage } from "../api.js";
 
 export default function FriendProfile() {
   const { userId } = useParams();
+  return <FriendDetails key={userId} userId={userId} />;
+}
+
+function FriendDetails({ userId }) {
   const [friend, setFriend] = useState(null);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,8 +15,6 @@ export default function FriendProfile() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
 
     Promise.all([api.get("/friends"), api.get(`/friends/${userId}/projects`)])
       .then(([friendsRes, projectsRes]) => {

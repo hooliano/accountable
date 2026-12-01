@@ -30,7 +30,23 @@ export default function Friends() {
   }
 
   useEffect(() => {
-    load().finally(() => setLoading(false));
+    let active = true;
+    Promise.all([api.get("/friends"), api.get("/friends/requests")])
+      .then(([friendsRes, requestsRes]) => {
+        if (!active) return;
+        setFriends(friendsRes.data.friends);
+        setIncoming(requestsRes.data.incoming);
+        setOutgoing(requestsRes.data.outgoing);
+      })
+      .catch((err) => {
+        if (active) setError(errorMessage(err));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function act(request) {

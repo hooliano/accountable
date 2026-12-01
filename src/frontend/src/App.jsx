@@ -6,6 +6,8 @@ import Register from "./pages/Register.jsx";
 import { PublicProfile } from "./pages/Profile.jsx";
 import Profile from "./pages/Profile.jsx";
 import Project from "./pages/Project.jsx";
+import Friends from "./pages/Friends.jsx";
+import FriendProfile from "./pages/FriendProfile.jsx";
 import { api, errorMessage } from "./api.js";
 
 export default function App() {
@@ -96,6 +98,16 @@ export default function App() {
               element={user ? <Project /> : <Navigate to="/login" replace />}
             />
             <Route path="/u/:username" element={<PublicProfile />} />
+            <Route
+              path="/friends"
+              element={user ? <Friends /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/friends/:userId"
+              element={
+                user ? <FriendProfile /> : <Navigate to="/login" replace />
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}

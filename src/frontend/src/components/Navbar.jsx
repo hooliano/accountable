@@ -10,6 +10,7 @@ export default function Navbar({ user, onLogout }) {
         {user ? (
           <>
             <Link to="/friends">Friends</Link>
+            <Link to="/notifications">Notifications</Link>
             <Link to="/profile">{user.displayName || user.username}</Link>
             <button className="secondary" onClick={onLogout}>
               Log out

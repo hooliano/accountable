@@ -9,6 +9,7 @@ import Project from "./pages/Project.jsx";
 import Friends from "./pages/Friends.jsx";
 import FriendProfile from "./pages/FriendProfile.jsx";
 import { api, errorMessage } from "./api.js";
+import Notifications from "./pages/Notifications.jsx";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -96,6 +97,16 @@ export default function App() {
             <Route
               path="/projects/:projectId"
               element={user ? <Project /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/notifications"
+              element={
+                user ? (
+                  <Notifications key={user.id} />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
             />
             <Route path="/u/:username" element={<PublicProfile />} />
             <Route

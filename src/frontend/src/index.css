@@ -575,3 +575,13 @@ summary {
 .friend-projects {
   margin-top: 1.5rem;
 }
+.progress-summary {
+  margin-top: 1.25rem;
+}
+.progress-summary h2 {
+  margin-top: 0.25rem;
+}
+.overdue {
+  color: #dc2626;
+  font-weight: 600;
+}

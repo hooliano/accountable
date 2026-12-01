@@ -1,4 +1,5 @@
 import prisma from "../../lib/prisma.js";
+import { summarizeTasks } from "../../lib/progress.js";
 
 const PUBLIC_USER = { id: true, username: true };
 
@@ -219,21 +220,15 @@ export async function getFriendProjects(req, res) {
         description: true,
         dueDate: true,
         createdAt: true,
-        tasks: { select: { status: true } },
+        tasks: { select: { status: true, dueDate: true } },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    const withProgress = projects.map(({ tasks, ...project }) => {
-      const total = tasks.length;
-      const done = tasks.filter((t) => t.status === "DONE").length;
-      return {
-        ...project,
-        taskCount: total,
-        completedCount: done,
-        progress: total ? Math.round((done / total) * 100) : 0,
-      };
-    });
+    const withProgress = projects.map(({ tasks, ...project }) => ({
+      ...project,
+      ...summarizeTasks(tasks),
+    }));
 
     return res.json({ projects: withProgress });
   } catch (err) {

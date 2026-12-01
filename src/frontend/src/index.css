@@ -428,3 +428,150 @@ summary {
 .notification-card p {
   margin-bottom: 0.75rem;
 }
+
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  color: #636080;
+}
+.board-summary {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  margin: 0.75rem 0 1.5rem;
+}
+.board-summary progress {
+  flex: 1;
+  height: 10px;
+  accent-color: #4f46e5;
+}
+.board-toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: end;
+}
+.board-toolbar label:first-child {
+  flex: 1;
+}
+.board-toolbar label:nth-child(2) {
+  min-width: 200px;
+}
+.board-hint {
+  font-size: 0.85rem;
+  margin: 1rem 0;
+}
+.column {
+  transition:
+    background 150ms,
+    box-shadow 150ms;
+}
+.column.drop-target {
+  background: #e0e2ff;
+  box-shadow: inset 0 0 0 2px #6366f1;
+}
+.column-add {
+  width: 100%;
+  margin: 0 0 0.8rem;
+  border-style: dashed !important;
+}
+.task-card[draggable="true"] {
+  cursor: grab;
+}
+.task-card.dragging {
+  opacity: 0.4;
+}
+.task-card:hover {
+  border-color: #b7b5d8;
+}
+.mission-id {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.09em;
+  color: #74758b;
+  margin-bottom: 0.4rem;
+}
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 2rem;
+  align-items: start;
+}
+.profile-card {
+  overflow: hidden;
+  padding: 0 2rem 2rem;
+}
+.profile-cover {
+  height: 110px;
+  background: linear-gradient(120deg, #4338ca, #a5b4fc);
+  margin: 0 -2rem;
+}
+.avatar {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border: 5px solid white;
+  border-radius: 24px;
+  position: relative;
+  margin: -35px 0 1rem;
+  background: #eef2ff;
+}
+.avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4338ca;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.profile-bio {
+  margin: 1.5rem 0;
+}
+.profile-card a {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 0.5rem;
+}
+.member-since {
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+}
+.public-profile {
+  max-width: 650px;
+  margin: 1rem auto;
+}
+@media (max-width: 700px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+  }
+  .board-summary {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .board-summary progress {
+    min-width: 100px;
+  }
+  .board-toolbar {
+    flex-wrap: wrap;
+  }
+  .board-toolbar label {
+    width: 100%;
+  }
+}
+.progress {
+  height: 8px;
+  background: #e2e3ec;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.9rem 0 0.4rem;
+}
+.progress-fill {
+  height: 100%;
+  background: #4f46e5;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.friend-projects {
+  margin-top: 1.5rem;
+}

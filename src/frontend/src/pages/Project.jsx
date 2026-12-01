@@ -20,6 +20,10 @@ function ProjectBoard({ projectId }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [assignee, setAssignee] = useState("");
+  const [dragging, setDragging] = useState(null);
+  const [dropStatus, setDropStatus] = useState(null);
   const navigate = useNavigate();
   const path = `/projects/${projectId}`;
   useEffect(() => {
@@ -63,6 +67,20 @@ function ProjectBoard({ projectId }) {
     }
   }
 
+  function moveTask(taskId, status, position) {
+    if (busy || !project.canEdit) return;
+    setDragging(null);
+    setDropStatus(null);
+    return mutate(
+      () =>
+        api.patch(`${path}/tasks/${taskId}`, {
+          status,
+          ...(position === undefined ? {} : { position }),
+        }),
+      "Mission moved.",
+    );
+  }
+
   async function saveTask(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -76,7 +94,7 @@ function ProjectBoard({ projectId }) {
 
         return api.post(`${path}/tasks`, values);
       },
-      editing.id ? "Task saved." : "Task added.",
+      editing.id ? "Mission saved." : "Mission added.",
     );
 
     if (succeeded) {
@@ -86,7 +104,7 @@ function ProjectBoard({ projectId }) {
 
   async function removeProject() {
     const confirmed = window.confirm(
-      `Delete “${project.name}” and all of its tasks? This cannot be undone.`,
+      `Delete “${project.name}” and all of its missions? This cannot be undone.`,
     );
 
     if (!confirmed) {
@@ -130,12 +148,16 @@ function ProjectBoard({ projectId }) {
               <h1>{project.name}</h1>
               <p className="description">{project.description}</p>
               <p className="muted">
-                Owner: {project.owner.username} · {dueLabel(project.dueDate)}
+                Owner:{" "}
+                <Link to={`/u/${encodeURIComponent(project.owner.username)}`}>
+                  {project.owner.username}
+                </Link>{" "}
+                · {dueLabel(project.dueDate)}
               </p>
             </div>
             {project.canEdit && (
               <button disabled={busy} onClick={() => setEditing({})}>
-                + Add task
+                + Add mission
               </button>
             )}
           </header>
@@ -153,7 +175,7 @@ function ProjectBoard({ projectId }) {
               key={editing.id ?? "new"}
               onSubmit={saveTask}
             >
-              <h2>{editing.id ? "Edit task" : "New task"}</h2>
+              <h2>{editing.id ? "Edit mission" : "New mission"}</h2>
               <fieldset disabled={busy} className="stack">
                 <label>
                   Title
@@ -215,7 +237,7 @@ function ProjectBoard({ projectId }) {
                   </label>
                 </div>
                 <div className="actions">
-                  <button>{busy ? "Saving…" : "Save task"}</button>
+                  <button>{busy ? "Saving…" : "Save mission"}</button>
                   <button
                     type="button"
                     className="secondary"
@@ -227,15 +249,102 @@ function ProjectBoard({ projectId }) {
               </fieldset>
             </form>
           )}
-          <div className="board">
+          <div className="board-summary panel">
+            <div>
+              <span className="eyebrow">MISSION BOARD</span>
+              <h2>
+                {project.tasks.filter((task) => task.status === "DONE").length}{" "}
+                of {project.tasks.length} complete
+              </h2>
+            </div>
+            <progress
+              aria-label="Mission completion"
+              max={project.tasks.length || 1}
+              value={
+                project.tasks.filter((task) => task.status === "DONE").length
+              }
+            />
+            <span className="muted">
+              {
+                project.tasks.filter((task) => task.status === "IN_PROGRESS")
+                  .length
+              }{" "}
+              in progress
+            </span>
+          </div>
+          <div className="board-toolbar">
+            <label>
+              Search missions
+              <input
+                type="search"
+                placeholder="Search titles or descriptions…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label>
+              Assigned to
+              <select
+                value={assignee}
+                onChange={(event) => setAssignee(event.target.value)}
+              >
+                <option value="">Everyone</option>
+                <option value="unassigned">Unassigned</option>
+                {[
+                  project.owner,
+                  ...project.collaborators.map((c) => c.user),
+                ].map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.username}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {(search || assignee) && (
+              <button
+                className="secondary"
+                onClick={() => {
+                  setSearch("");
+                  setAssignee("");
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+          <p className="muted board-hint">
+            {project.canEdit
+              ? "Drag missions between columns, or use the status and arrow controls."
+              : "View missions by status."}
+          </p>
+          <div className="board" aria-busy={busy}>
             {columns.map(([status, title]) => {
               const tasks = project.tasks.filter(
-                (task) => task.status === status,
+                (task) =>
+                  task.status === status &&
+                  (!search.trim() ||
+                    `${task.title} ${task.description || ""}`
+                      .toLowerCase()
+                      .includes(search.trim().toLowerCase())) &&
+                  (!assignee ||
+                    (assignee === "unassigned"
+                      ? !task.assigneeId
+                      : task.assigneeId === Number(assignee))),
               );
 
               return (
                 <section
-                  className={`column column-${status.toLowerCase()}`}
+                  className={`column column-${status.toLowerCase()} ${dropStatus === status ? "drop-target" : ""}`}
+                  onDragOver={(event) => {
+                    if (dragging && project.canEdit && !busy) {
+                      event.preventDefault();
+                      setDropStatus(status);
+                    }
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (dragging) moveTask(dragging, status);
+                  }}
                   key={status}
                   aria-label={title}
                 >
@@ -243,10 +352,58 @@ function ProjectBoard({ projectId }) {
                     {title} <span className="count">{tasks.length}</span>
                   </h2>
                   {!tasks.length && (
-                    <p className="empty-column">No tasks here yet.</p>
+                    <p className="empty-column">
+                      {search || assignee
+                        ? "No matching missions."
+                        : "No missions here yet."}
+                    </p>
+                  )}
+                  {project.canEdit && (
+                    <button
+                      className="column-add secondary"
+                      disabled={busy}
+                      onClick={() => setEditing({ status })}
+                    >
+                      + Add mission
+                    </button>
                   )}
                   {tasks.map((task, index) => (
-                    <article className="task-card" key={task.id}>
+                    <article
+                      className={`task-card ${dragging === task.id ? "dragging" : ""}`}
+                      key={task.id}
+                      draggable={project.canEdit && !busy && !editing}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData(
+                          "text/plain",
+                          String(task.id),
+                        );
+                        event.dataTransfer.effectAllowed = "move";
+                        setDragging(task.id);
+                      }}
+                      onDragEnd={() => {
+                        setDragging(null);
+                        setDropStatus(null);
+                      }}
+                      onDrop={(event) => {
+                        if (dragging) {
+                          event.stopPropagation();
+                          event.preventDefault();
+                          if (dragging !== task.id)
+                            moveTask(
+                              dragging,
+                              status,
+                              project.tasks
+                                .filter((t) => t.status === status)
+                                .findIndex((t) => t.id === task.id),
+                            );
+                          else {
+                            setDragging(null);
+                            setDropStatus(null);
+                          }
+                        }
+                      }}
+                    >
+                      <span className="mission-id">MISSION {task.id}</span>
                       <h3>{task.title}</h3>
                       {task.description && (
                         <p className="description">{task.description}</p>
@@ -274,7 +431,7 @@ function ProjectBoard({ projectId }) {
                                     api.patch(`${path}/tasks/${task.id}`, {
                                       status: e.target.value,
                                     }),
-                                  "Task moved.",
+                                  "Mission moved.",
                                 )
                               }
                             >
@@ -296,14 +453,20 @@ function ProjectBoard({ projectId }) {
                             <button
                               className="secondary"
                               aria-label={`Move ${task.title} up`}
-                              disabled={busy || index === 0}
+                              disabled={
+                                busy || !!search || !!assignee || index === 0
+                              }
                               onClick={() =>
                                 mutate(
                                   () =>
                                     api.patch(`${path}/tasks/${task.id}`, {
-                                      position: index - 1,
+                                      position:
+                                        project.tasks
+                                          .filter((t) => t.status === status)
+                                          .findIndex((t) => t.id === task.id) -
+                                        1,
                                     }),
-                                  "Task reordered.",
+                                  "Mission reordered.",
                                 )
                               }
                             >
@@ -312,14 +475,23 @@ function ProjectBoard({ projectId }) {
                             <button
                               className="secondary"
                               aria-label={`Move ${task.title} down`}
-                              disabled={busy || index === tasks.length - 1}
+                              disabled={
+                                busy ||
+                                !!search ||
+                                !!assignee ||
+                                index === tasks.length - 1
+                              }
                               onClick={() =>
                                 mutate(
                                   () =>
                                     api.patch(`${path}/tasks/${task.id}`, {
-                                      position: index + 1,
+                                      position:
+                                        project.tasks
+                                          .filter((t) => t.status === status)
+                                          .findIndex((t) => t.id === task.id) +
+                                        1,
                                     }),
-                                  "Task reordered.",
+                                  "Mission reordered.",
                                 )
                               }
                             >
@@ -333,7 +505,7 @@ function ProjectBoard({ projectId }) {
                                   mutate(
                                     () =>
                                       api.delete(`${path}/tasks/${task.id}`),
-                                    "Task deleted.",
+                                    "Mission deleted.",
                                   );
                                 }
                               }}
@@ -359,7 +531,9 @@ function ProjectBoard({ projectId }) {
                 </li>
                 {project.collaborators.map((c) => (
                   <li key={c.userId}>
-                    <span>{c.user.username}</span>
+                    <Link to={`/u/${encodeURIComponent(c.user.username)}`}>
+                      {c.user.username}
+                    </Link>
                     {project.canManage ? (
                       <div className="actions">
                         <select
@@ -435,8 +609,10 @@ function ProjectBoard({ projectId }) {
                   <label>
                     Permission
                     <select name="permission">
-                      <option value="VIEWER">Viewer — can view tasks</option>
-                      <option value="EDITOR">Editor — can manage tasks</option>
+                      <option value="VIEWER">Viewer — can view missions</option>
+                      <option value="EDITOR">
+                        Editor — can manage missions
+                      </option>
                     </select>
                   </label>
                   <button disabled={busy}>Add collaborator</button>

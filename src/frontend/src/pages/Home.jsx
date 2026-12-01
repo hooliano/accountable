@@ -71,7 +71,7 @@ function Projects() {
     <section>
       <h1>Your projects</h1>
       <p className="muted">
-        A little progress, together. Open a project to manage its tasks.
+        A little progress, together. Open a project to manage its missions.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -95,7 +95,7 @@ function Projects() {
                     <p className="description">{project.description}</p>
                   )}
                   <p className="muted">
-                    {project._count.tasks} tasks · Owner:{" "}
+                    {project._count.tasks} missions · Owner:{" "}
                     {project.owner.username}
                   </p>
                   <small>{dueLabel(project.dueDate)}</small>

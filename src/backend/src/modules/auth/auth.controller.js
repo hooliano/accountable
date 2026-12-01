@@ -4,13 +4,25 @@ import prisma from "../../lib/prisma.js";
 
 const SALT_ROUNDS = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SAFE_USER = { id: true, username: true, email: true, role: true, createdAt: true };
+
+const SAFE_USER = {
+  id: true,
+  username: true,
+  email: true,
+  role: true,
+  createdAt: true,
+  displayName: true,
+  avatarUrl: true,
+  bio: true,
+  location: true,
+  website: true,
+};
 
 function setAuthCookie(res, user) {
   const token = jwt.sign(
     { sub: user.id, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" },
   );
   res.cookie("token", token, {
     httpOnly: true,
@@ -30,14 +42,18 @@ export async function register(req, res) {
       return res.status(400).json({ error: "Invalid email address." });
     }
     if (password.length < 8) {
-      return res.status(400).json({ error: "Password must be at least 8 characters." });
+      return res
+        .status(400)
+        .json({ error: "Password must be at least 8 characters." });
     }
 
     const existing = await prisma.user.findFirst({
       where: { OR: [{ email: email.toLowerCase() }, { username }] },
     });
     if (existing) {
-      return res.status(409).json({ error: "Username or email already in use." });
+      return res
+        .status(409)
+        .json({ error: "Username or email already in use." });
     }
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
@@ -58,10 +74,14 @@ export async function login(req, res) {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required." });
+      return res
+        .status(400)
+        .json({ error: "Email and password are required." });
     }
 
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    const user = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+    });
     const valid = user && (await bcrypt.compare(password, user.passwordHash));
 
     // Same message either way, so attackers can't learn which emails exist
@@ -90,4 +110,111 @@ export async function me(req, res) {
   });
   if (!user) return res.status(404).json({ error: "User not found." });
   return res.json({ user });
+}
+
+export async function updateProfile(req, res) {
+  const {
+    displayName,
+    avatarUrl,
+    bio = "",
+    location = "",
+    website = "",
+  } = req.body ?? {};
+
+  if (typeof displayName !== "string" || typeof avatarUrl !== "string") {
+    return res.status(400).json({
+      error: "Display name and image URL must be text.",
+    });
+  }
+
+  if (
+    typeof bio !== "string" ||
+    bio.length > 500 ||
+    typeof location !== "string" ||
+    location.length > 100 ||
+    typeof website !== "string" ||
+    website.length > 2048
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Check your bio, location, and website lengths." });
+  }
+  if (website.trim()) {
+    try {
+      const url = new URL(website.trim());
+      if (
+        !["https:", "http:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      )
+        throw new Error();
+    } catch {
+      return res
+        .status(400)
+        .json({ error: "Enter a valid HTTP or HTTPS website URL." });
+    }
+  }
+  const name = displayName.trim();
+  const image = avatarUrl.trim();
+
+  if (name.length > 60 || image.length > 2048) {
+    return res.status(400).json({
+      error: "Display name or image URL is too long.",
+    });
+  }
+
+  if (image) {
+    try {
+      const url = new URL(image);
+
+      if (url.protocol !== "https:" || url.username || url.password) {
+        throw new Error("Invalid image URL");
+      }
+    } catch {
+      return res.status(400).json({
+        error: "Enter a valid HTTPS image URL.",
+      });
+    }
+  }
+
+  try {
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        displayName: name || null,
+        avatarUrl: image || null,
+        bio: bio.trim() || null,
+        location: location.trim() || null,
+        website: website.trim() || null,
+      },
+      select: SAFE_USER,
+    });
+
+    return res.json({ user });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    console.error("Profile update error:", err);
+    return res.status(500).json({
+      error: "Could not update profile.",
+    });
+  }
+}
+export async function publicProfile(req, res) {
+  const user = await prisma.user.findUnique({
+    where: { username: req.params.username },
+    select: {
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      bio: true,
+      location: true,
+      website: true,
+      createdAt: true,
+    },
+  });
+  if (!user) return res.status(404).json({ error: "Profile not found." });
+  res.json({ user });
 }

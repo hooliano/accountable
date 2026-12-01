@@ -53,6 +53,7 @@ model User {
   assignedTasks          Task[]                @relation("TaskAssignee")
   sentFriendRequests     Friendship[]          @relation("FriendRequester")
   receivedFriendRequests Friendship[]          @relation("FriendAddressee")
+  notifications Notification[]
 }
 
 model Project {

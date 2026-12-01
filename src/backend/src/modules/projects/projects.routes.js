@@ -2,6 +2,7 @@ import { Router } from "express";
 import prisma from "../../lib/prisma.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { createTaskStatusNotifications } from "../notifications/notifications.service.js";
+import { summarizeTasks } from "../../lib/progress.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -186,9 +187,15 @@ router.get("/", async (req, res) => {
     include: {
       owner: { select: person },
       _count: { select: { tasks: true, collaborators: true } },
+      tasks: { select: { status: true, dueDate: true } },
     },
   });
-  res.json({ projects });
+  res.json({
+    projects: projects.map(({ tasks, ...project }) => ({
+      ...project,
+      ...summarizeTasks(tasks),
+    })),
+  });
 });
 
 router.post("/", async (req, res) => {
